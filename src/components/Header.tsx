@@ -1,16 +1,17 @@
-import { AnimatePresence, motion } from 'framer-motion'
-import { Menu, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { motion, useScroll } from 'framer-motion'
+import { Menu, X, ArrowUpRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { track } from '../lib/track'
+import { useNavigation } from '../lib/useNavigation'
 import { Container } from './ui'
 
 const links = [
-  { href: '#producto', label: 'Producto' },
-  { href: '#beneficios', label: 'Beneficios' },
-  { href: '#proceso', label: 'Proceso' },
-  { href: '#validacion', label: 'Validación' },
-  { href: '#faq', label: 'Preguntas' },
+  ['contexto','Contexto'], ['producto','Producto'], ['beneficios','Beneficios'], ['proceso','Proceso'],
+  ['validacion','Validación'], ['publico','Público'], ['faq','Preguntas'],
 ]
+const labels: Record<string, string> = {
+  ...Object.fromEntries(links), inicio: 'Inicio', contacto: 'Contacto',
+}
 
 export function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -21,86 +22,59 @@ export function Logo({ light = false }: { light?: boolean }) {
         <path d="M13 16c0-5 3-8 7-8s7 3 7 8" fill="none" stroke="#c9663d" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
       <span className={`font-display text-xl font-semibold ${light ? 'text-cream-50' : 'text-forest-900'}`}>
-        Mico<span className="text-clay-500">Bloque</span>
+        Mico<span className="brand-accent">Bloque</span>
       </span>
     </a>
   )
 }
 
 export function Header() {
-  const [scrolled, setScrolled] = useState(false)
+  const current = useNavigation()
   const [open, setOpen] = useState(false)
+  const toggle = useRef<HTMLButtonElement>(null)
+  const { scrollYProgress } = useScroll()
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    if (!open) return
+    const close = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpen(false); toggle.current?.focus() }
+    }
+    const wide = matchMedia('(min-width: 960px)')
+    const reset = () => setOpen(false)
+    wide.addEventListener('change', reset)
+    document.addEventListener('keydown', close)
+    return () => {
+      document.removeEventListener('keydown', close)
+      wide.removeEventListener('change', reset)
+    }
+  }, [open])
 
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
-        scrolled ? 'bg-cream-50/85 shadow-[0_1px_0_rgba(20,40,31,.08)] backdrop-blur-xl' : 'bg-transparent'
-      }`}
-    >
-      <Container className="flex h-16 items-center justify-between">
-        <Logo />
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Principal">
-          {links.map((l) => (
-            <a key={l.href} href={l.href} className="text-sm font-medium text-forest-800 transition hover:text-clay-600">
-              {l.label}
+    <header className="site-head" onBlur={e => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+    }}>
+      <a href="#inicio" className="skip">Saltar al contenido</a>
+      <Container className="bar">
+        <div onClickCapture={() => setOpen(false)}><Logo /></div>
+        <button ref={toggle} aria-expanded={open} aria-controls="principal"
+          aria-label={open ? 'Cerrar menú' : 'Abrir menú'} className="menu-switch"
+          onClick={() => setOpen(!open)}>
+          <span>{labels[current]}</span>{open ? <X /> : <Menu />}
+        </button>
+        <nav id="principal" aria-label="Principal" data-open={open} data-native-scroll>
+          {links.map(([id, name]) => (
+            <a key={id} href={'#' + id} onClick={() => setOpen(false)}
+              aria-current={current === id ? 'location' : undefined}>
+              {name}
             </a>
           ))}
-        </nav>
-        <div className="flex items-center gap-3">
-          <a
-            href="#contacto"
-            onClick={() => track('cta_click', { lugar: 'header' })}
-            className="hidden rounded-full bg-forest-900 px-5 py-2.5 text-sm font-semibold text-cream-50 transition hover:bg-clay-600 sm:inline-block"
-          >
-            Solicitar muestra
+          <a className="pill dark" href="#contacto" aria-current={current === 'contacto' ? 'location' : undefined}
+            onClick={() => { setOpen(false); track('cta_click', { lugar: 'header' }) }}>
+            Solicitar muestra <ArrowUpRight size={16} />
           </a>
-          <button
-            className="grid h-10 w-10 place-items-center rounded-full text-forest-900 md:hidden"
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
-            aria-expanded={open}
-          >
-            {open ? <X size={22} /> : <Menu size={22} />}
-          </button>
-        </div>
+        </nav>
       </Container>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden bg-cream-50 md:hidden"
-          >
-            <Container className="flex flex-col gap-1 pb-5">
-              {links.map((l) => (
-                <a
-                  key={l.href}
-                  href={l.href}
-                  onClick={() => setOpen(false)}
-                  className="rounded-lg px-2 py-3 font-medium text-forest-900"
-                >
-                  {l.label}
-                </a>
-              ))}
-              <a
-                href="#contacto"
-                onClick={() => setOpen(false)}
-                className="mt-2 rounded-full bg-clay-500 px-5 py-3 text-center font-semibold text-white"
-              >
-                Solicitar muestra
-              </a>
-            </Container>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <motion.div className="progress" style={{ scaleX: scrollYProgress }} />
     </header>
   )
 }

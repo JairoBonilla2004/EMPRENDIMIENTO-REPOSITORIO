@@ -1,3 +1,4 @@
+import { MotionConfig } from 'framer-motion'
 import { Contact, FAQ, Footer } from './components/Contact'
 import { Header } from './components/Header'
 import { Hero } from './components/Hero'
@@ -5,7 +6,7 @@ import { Audience, Benefits, Problem, Process, Product, Validation } from './com
 
 export default function App() {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Header />
       <main>
         <Hero />
@@ -19,6 +20,6 @@ export default function App() {
         <FAQ />
       </main>
       <Footer />
-    </>
+    </MotionConfig>
   )
 }
